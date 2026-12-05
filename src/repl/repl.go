@@ -12,7 +12,7 @@ import (
 	"strings"
 )
 
-const Version = "9.3.3"
+const Version = "10.0.0"
 
 const PROMPT = "\033[1;33m>> \033[0m"
 
