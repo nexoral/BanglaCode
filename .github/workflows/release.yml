@@ -635,6 +635,9 @@ jobs:
       needs.version-check.outputs.version_changed == 'true' &&
       needs.version-check.outputs.extension_changed == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -652,18 +655,6 @@ jobs:
         working-directory: Extension
         run: npm ci --prefer-offline
 
-      - name: Verify Open VSX token
-        id: check_token
-        run: |
-          if [ -z "${{ secrets.OPEN_VSX_PAT }}" ]; then
-            echo "⚠️ Warning: OPEN_VSX_PAT not configured"
-            echo "ℹ️ To publish to Open VSX, add OPEN_VSX_PAT secret to GitHub"
-            echo "token_configured=false" >> $GITHUB_OUTPUT
-          else
-            echo "✅ OPEN_VSX_PAT is configured"
-            echo "token_configured=true" >> $GITHUB_OUTPUT
-          fi
-
       - name: Package extension
         working-directory: Extension
         run: |
@@ -673,10 +664,8 @@ jobs:
           echo "📦 Created package: $VSIX_FILE"
 
       - name: Publish to Open VSX Registry
-        if: steps.check_token.outputs.token_configured == 'true'
         working-directory: Extension
-        run: |
-          npx ovsx publish *.vsix -p ${{ secrets.OPEN_VSX_PAT }}
+        run: npx ovsx publish "$VSIX_FILE" --trusted-publishing
         env:
           OVSX_REGISTRY_URL: https://open-vsx.org
 
@@ -684,15 +673,6 @@ jobs:
         run: |
           echo "## Open VSX Extension Publishing" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          if [ -z "${{ secrets.OPEN_VSX_PAT }}" ]; then
-            echo "⚠️ **Skipped** - OPEN_VSX_PAT not configured" >> $GITHUB_STEP_SUMMARY
-            echo "" >> $GITHUB_STEP_SUMMARY
-            echo "To enable Open VSX publishing:" >> $GITHUB_STEP_SUMMARY
-            echo "1. Generate token at https://open-vsx.org → Settings → Access Tokens" >> $GITHUB_STEP_SUMMARY
-            echo "2. Add \`OPEN_VSX_PAT\` secret to GitHub repository" >> $GITHUB_STEP_SUMMARY
-            echo "3. Ensure namespace 'AnkanSaha' is created on Open VSX" >> $GITHUB_STEP_SUMMARY
-          else
-            echo "✅ **Published** to Open VSX Registry v${{ needs.version-check.outputs.version }}" >> $GITHUB_STEP_SUMMARY
-            echo "" >> $GITHUB_STEP_SUMMARY
-            echo "Extension available at: https://open-vsx.org/extension/AnkanSaha/banglacode" >> $GITHUB_STEP_SUMMARY
-          fi
+          echo "✅ **Published** to Open VSX Registry v${{ needs.version-check.outputs.version }} via Trusted Publishing" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Extension available at: https://open-vsx.org/extension/AnkanSaha/banglacode" >> $GITHUB_STEP_SUMMARY
