@@ -665,7 +665,7 @@ jobs:
 
       - name: Publish to Open VSX Registry
         working-directory: Extension
-        run: npx ovsx publish "$VSIX_FILE" --trusted-publishing
+        run: npx ovsx publish "$VSIX_FILE"
         env:
           OVSX_REGISTRY_URL: https://open-vsx.org
 
