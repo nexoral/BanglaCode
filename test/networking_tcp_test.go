@@ -33,6 +33,7 @@ func TestTCPServerChalu(t *testing.T) {
 		input   string
 		wantErr bool
 		errMsg  string
+		network bool
 	}{
 		{
 			name: "TCP server with valid port and handler",
@@ -44,6 +45,7 @@ func TestTCPServerChalu(t *testing.T) {
 				server_started;
 			`,
 			wantErr: false,
+			network: true,
 		},
 		{
 			name:    "TCP server missing arguments",
@@ -67,6 +69,9 @@ func TestTCPServerChalu(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			if tt.network {
+				requireLocalTCP(t)
+			}
 			result := evalTCP(tt.input)
 
 			if tt.wantErr {
@@ -87,6 +92,7 @@ func TestTCPServerChalu(t *testing.T) {
 }
 
 func TestTCPClientServer(t *testing.T) {
+	requireLocalTCP(t)
 	// Start a simple Go TCP server for testing
 	listener, err := net.Listen("tcp", ":8090")
 	if err != nil {
