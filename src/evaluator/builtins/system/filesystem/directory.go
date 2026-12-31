@@ -49,8 +49,7 @@ func init() {
 
 		err := filepath.Walk(root, func(path string, info os.FileInfo, err error) error {
 			if err != nil {
-				// Skip errors, don't fail entire walk
-				return nil
+				return err
 			}
 			files = append(files, &object.String{Value: path})
 			return nil
@@ -99,8 +98,7 @@ func init() {
 
 		err := filepath.Walk(root, func(path string, info os.FileInfo, err error) error {
 			if err != nil {
-				// Skip errors, don't fail entire walk
-				return nil
+				return err
 			}
 			if !info.IsDir() {
 				totalSize += info.Size()

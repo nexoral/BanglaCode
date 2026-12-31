@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+- Surface filesystem permission and directory traversal errors instead of reporting success with incomplete results
+- Make file watcher cancellation synchronized and allow a callback to request its own watcher stop
+- Preserve generator yields through nested branches and loop execution
+- Implement Linux default gateway and configured DNS lookup; report unsupported platforms clearly
+
+### Tests
+- Add unit coverage for filesystem, generator, network configuration parsing, and database validation/conversion helpers
+
 ### Planned
 - String interpolation support
 - Lambda/arrow functions

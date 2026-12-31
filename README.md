@@ -13,7 +13,7 @@
 [![Version](https://img.shields.io/github/v/release/nexoral/BanglaCode?style=for-the-badge&color=blue&logo=github)](https://github.com/nexoral/BanglaCode/releases)
 [![License](https://img.shields.io/github/license/nexoral/BanglaCode?style=for-the-badge&color=green)](https://github.com/nexoral/BanglaCode/blob/main/LICENSE)
 [![Stars](https://img.shields.io/github/stars/nexoral/BanglaCode?style=for-the-badge&color=yellow&logo=github)](https://github.com/nexoral/BanglaCode/stargazers)
-[![Go Version](https://img.shields.io/badge/Go-1.20+-00ADD8?style=for-the-badge&logo=go&logoColor=white)](https://go.dev/)
+[![Go Version](https://img.shields.io/badge/Go-1.25.6+-00ADD8?style=for-the-badge&logo=go&logoColor=white)](https://go.dev/)
 [![Platform](https://img.shields.io/badge/Platform-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey?style=for-the-badge)](https://github.com/nexoral/BanglaCode)
 
 [🚀 Quick Start](#-quick-start) • [📚 Documentation](https://banglacode.nexoral.in) • [💡 Examples](#-examples) • [🎯 Features](#-why-banglacode) • [🤝 Contributing](#-contributing)
@@ -36,7 +36,7 @@
 ✅ **Connect to databases** - PostgreSQL, MySQL, MongoDB, Redis with connection pooling
 ✅ **Write modular code** - Import/export system, code organization, reusable modules
 ✅ **Handle complex logic** - OOP, async/await, error handling, promises
-✅ **Access system resources** - File I/O, networking, process management
+✅ **Access system resources** - File I/O, networking, process management (scripts run with the host process's permissions)
 
 **Perfect for:** Bengali-speaking students learning programming concepts, educators teaching CS fundamentals, and hobbyists building projects in their native language.
 
@@ -123,7 +123,7 @@ irm https://raw.githubusercontent.com/nexoral/BanglaCode/main/Scripts/install.ps
 git clone https://github.com/nexoral/BanglaCode.git
 cd BanglaCode
 
-# Build the interpreter (requires Go 1.20+)
+# Build the interpreter (requires Go 1.25.6+)
 go build -o banglacode main.go
 
 # Verify installation
@@ -431,10 +431,10 @@ dhoro linkTarget = symlink_poro("/path/to/symlink");
 
 ### 🔟 Database Connectivity (NEW!)
 
-BanglaCode supports production-grade database connectors with **connection pooling** for maximum performance:
+BanglaCode includes database connectors with connection pooling. Test the connectors against the database versions and workloads you plan to use before relying on them in production:
 
 ```banglacode
-// PostgreSQL with connection pool (50-100x faster than new connections)
+// PostgreSQL connection pool
 dhoro pool = db_pool_banao("postgres", {
     "host": "localhost",
     "port": 5432,
@@ -570,6 +570,11 @@ dekho("Fetched users:", dorghyo(result["rows"]));
 ### 📄 File I/O
 - `poro(path)` - Read file
 - `lekho(path, content)` - Write file
+- `poro_async(path)` / `lekho_async(path, content)` - Read/write whole files asynchronously
+- `file_jog(path, content)` - Append to file
+- `file_nokol(source, destination)` - Copy file
+- `file_mochho(path)` / `folder_mochho(path, recursive?)` - Remove file/folder
+- `file_dekhun(path, callback)` / `file_dekhun_bondho(watcher)` - Poll for file changes and stop watching
 - `file_akar(path)` - File size
 - `file_permission(path)` - Get permissions
 - `file_permission_set(path, mode)` - Set permissions
@@ -578,6 +583,8 @@ dekho("Fetched users:", dorghyo(result["rows"]));
 - `ache_ki(path)` - Check existence
 - `folder_banao(path)` - Create directory
 - `muke_felo(path)` - Delete file/directory
+
+File APIs use the permissions of the running interpreter. Only run scripts you trust; BanglaCode does not sandbox file access.
 
 ### 📁 Directory Operations
 - `directory_taliika(path)` - List directory
@@ -618,8 +625,8 @@ dekho("Fetched users:", dorghyo(result["rows"]));
 - `ip_address(interface)` - IP address
 - `ip_shokal()` - All IP addresses
 - `mac_address(interface)` - MAC address
-- `network_gateway()` - Default gateway
-- `dns_server()` - DNS servers
+- `network_gateway()` - Default gateway (Linux; unsupported platforms return an error)
+- `dns_server()` - Configured DNS servers (Linux; unsupported platforms return an error)
 
 ### 🌍 HTTP & JSON
 - `server_chalu(port, handler)` - Start HTTP server
@@ -678,7 +685,7 @@ dekho("Fetched users:", dorghyo(result["rows"]));
 
 ### 🗄️ Database Functions (NEW!)
 
-BanglaCode provides production-grade database connectors with **connection pooling** and both **sync/async APIs**:
+BanglaCode provides database connectors with **connection pooling** and both **sync/async APIs**. Verify behavior against your database service before production use:
 
 **Universal Functions (Work with all databases):**
 - `db_jukto(type, config)` - Connect to database

@@ -13,6 +13,10 @@ export default function GeneratorsDoc() {
         <code>utpadan</code>. They return a generator object with <code>next()</code>,{" "}
         <code>return()</code>, and <code>throw()</code>.
       </p>
+      <p className="mb-8 text-gray-700 dark:text-gray-300">
+        Use <code>utpadan</code> as a standalone statement inside the generator body, including
+        nested branches and loops. It is not supported inside another expression or a loop header.
+      </p>
 
       <section className="mb-10">
         <h2 className="text-2xl font-bold mb-4">Basic Generator</h2>

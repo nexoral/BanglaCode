@@ -2,6 +2,12 @@
 
 All notable changes to the BanglaCode VS Code extension will be documented in this file.
 
+## [Unreleased]
+
+### Improved
+- Added snippets for Linux default gateway and DNS server built-ins, with platform limitations noted
+- Clarified file watcher cancellation and generator yield usage in snippets
+
 ## [1.0.0] - 2026-02-07
 
 ### Added

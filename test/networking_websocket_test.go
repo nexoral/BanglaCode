@@ -6,6 +6,7 @@ import (
 	"BanglaCode/src/lexer"
 	"BanglaCode/src/object"
 	"BanglaCode/src/parser"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -36,6 +37,7 @@ func TestWebSocketServerChalu(t *testing.T) {
 		input   string
 		wantErr bool
 		errMsg  string
+		network bool
 	}{
 		{
 			name: "WebSocket server with valid port and handler",
@@ -47,6 +49,7 @@ func TestWebSocketServerChalu(t *testing.T) {
 				ws_started;
 			`,
 			wantErr: false,
+			network: true,
 		},
 		{
 			name:    "WebSocket server missing arguments",
@@ -70,6 +73,9 @@ func TestWebSocketServerChalu(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			if tt.network {
+				requireLocalTCP(t)
+			}
 			result := evalWS(tt.input)
 
 			if tt.wantErr {
@@ -95,7 +101,7 @@ func TestWebSocketJukto(t *testing.T) {
 		CheckOrigin: func(r *http.Request) bool { return true },
 	}
 
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		conn, err := upgrader.Upgrade(w, r, nil)
 		if err != nil {
 			return
@@ -110,17 +116,23 @@ func TestWebSocketJukto(t *testing.T) {
 			}
 			conn.WriteMessage(messageType, message)
 		}
-	}))
-	defer server.Close()
-
-	// Convert HTTP URL to WebSocket URL
-	wsURL := "ws" + strings.TrimPrefix(server.URL, "http")
+	})
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	networkAvailable := err == nil
+	wsURL := ""
+	if networkAvailable {
+		server := &httptest.Server{Listener: listener, Config: &http.Server{Handler: handler}}
+		server.Start()
+		defer server.Close()
+		wsURL = "ws" + strings.TrimPrefix(server.URL, "http")
+	}
 
 	tests := []struct {
 		name    string
 		input   string
 		wantErr bool
 		errMsg  string
+		network bool
 	}{
 		{
 			name: "WebSocket jukto valid connection",
@@ -132,6 +144,7 @@ func TestWebSocketJukto(t *testing.T) {
 				connect();
 			`,
 			wantErr: false,
+			network: true,
 		},
 		{
 			name:    "WebSocket jukto missing arguments",
@@ -149,6 +162,9 @@ func TestWebSocketJukto(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			if tt.network && !networkAvailable {
+				t.Skipf("local TCP sockets unavailable: %v", err)
+			}
 			result := evalWS(tt.input)
 
 			if tt.wantErr {
@@ -339,18 +355,25 @@ func BenchmarkWebSocketServerChalu(b *testing.B) {
 }
 
 func BenchmarkWebSocketJukto(b *testing.B) {
+	requireLocalTCP(b)
 	// Create a test WebSocket server
 	upgrader := websocket.Upgrader{
 		CheckOrigin: func(r *http.Request) bool { return true },
 	}
 
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		conn, err := upgrader.Upgrade(w, r, nil)
 		if err != nil {
 			return
 		}
 		conn.Close()
 	}))
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		b.Skipf("local TCP sockets unavailable: %v", err)
+	}
+	server.Listener = listener
+	server.Start()
 	defer server.Close()
 
 	wsURL := "ws" + strings.TrimPrefix(server.URL, "http")
