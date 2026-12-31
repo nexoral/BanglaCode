@@ -2,11 +2,24 @@ package builtins
 
 import (
 	"BanglaCode/src/object"
+	"context"
 	"io"
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 )
+
+type fileWatcherState struct {
+	cancel   context.CancelFunc
+	done     chan struct{}
+	stopOnce sync.Once
+}
+
+var fileWatchers = struct {
+	sync.Mutex
+	states map[*object.Map]*fileWatcherState
+}{states: make(map[*object.Map]*fileWatcherState)}
 
 func init() {
 	// Read file - poro (পড়ো - read)
@@ -197,19 +210,31 @@ func init() {
 			watcher.Pairs["path"] = &object.String{Value: path}
 			watcher.Pairs["active"] = object.TRUE
 
+			ctx, cancel := context.WithCancel(context.Background())
+			state := &fileWatcherState{cancel: cancel, done: make(chan struct{})}
+			fileWatchers.Lock()
+			fileWatchers.states[watcher] = state
+			fileWatchers.Unlock()
+
 			// Start watching in goroutine
 			go func() {
+				defer func() {
+					fileWatchers.Lock()
+					if fileWatchers.states[watcher] == state {
+						delete(fileWatchers.states, watcher)
+					}
+					fileWatchers.Unlock()
+					close(state.done)
+				}()
 				ticker := time.NewTicker(1 * time.Second)
 				defer ticker.Stop()
 
-				for range ticker.C {
-					// Check if watcher is still active
-					if active, ok := watcher.Pairs["active"]; ok {
-						if b, ok := active.(*object.Boolean); ok && !b.Value {
-							return // Stop watching
-						}
+				for {
+					select {
+					case <-ctx.Done():
+						return
+					case <-ticker.C:
 					}
-
 					// Check for file changes
 					info, err := os.Stat(path)
 					if err != nil {
@@ -245,7 +270,18 @@ func init() {
 			}
 
 			watcher := args[0].(*object.Map)
-			watcher.Pairs["active"] = object.FALSE
+			fileWatchers.Lock()
+			state := fileWatchers.states[watcher]
+			fileWatchers.Unlock()
+			if state == nil {
+				watcher.Pairs["active"] = object.FALSE
+				return object.TRUE
+			}
+
+			state.stopOnce.Do(func() {
+				watcher.Pairs["active"] = object.FALSE
+				state.cancel()
+			})
 			return object.TRUE
 		},
 	}

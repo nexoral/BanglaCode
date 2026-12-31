@@ -926,6 +926,22 @@
     ],
     "description": "Get network interfaces (নেটওয়ার্ক ইন্টারফেস)"
   },
+  "Default Network Gateway": {
+    "prefix": "network_gateway",
+    "body": [
+      "dhoro ${1:gateway} = network_gateway();",
+      "dekho(\"Default gateway:\", ${1:gateway});"
+    ],
+    "description": "Get the Linux default gateway (unsupported platforms return an error)"
+  },
+  "DNS Servers": {
+    "prefix": "dns_server",
+    "body": [
+      "dhoro ${1:servers} = dns_server();",
+      "dekho(\"DNS servers:\", ${1:servers});"
+    ],
+    "description": "Get configured Linux DNS servers (unsupported platforms return an error)"
+  },
   "IP Addresses": {
     "prefix": "ip_shokal",
     "body": [
@@ -2687,14 +2703,14 @@
       "\t${3:// handle change}",
       "});"
     ],
-    "description": "Watch file for changes (ফাইল দেখুন)"
+    "description": "Poll for file changes; callbacks finish sequentially (ফাইল দেখুন)"
   },
   "Stop Watching File": {
     "prefix": "file-dekhun-bondho",
     "body": [
       "file_dekhun_bondho(${1:watcher});"
     ],
-    "description": "Stop watching file (ফাইল দেখুন বন্ধ)"
+    "description": "Request watcher cancellation; an active callback finishes first (ফাইল দেখুন বন্ধ)"
   },
   "Throw Error": {
     "prefix": "felo-error",
@@ -2773,7 +2789,7 @@
       "\t}",
       "}"
     ],
-    "description": "Generator function with utpadan (yield)"
+    "description": "Generator with standalone utpadan statements, including in nested loops"
   },
   "Generator Next Loop": {
     "prefix": "generator-next",

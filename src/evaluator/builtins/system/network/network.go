@@ -143,17 +143,34 @@ func init() {
 		return &object.String{Value: iface.HardwareAddr.String()}
 	})
 
-	// network_gateway (নেটওয়ার্ক গেটওয়ে) - Get default gateway IP
-	// Note: This is platform-specific and complex to implement
-	// Returning placeholder for now
+	// network_gateway (নেটওয়ার্ক গেটওয়ে) - Get the Linux default gateway IP
 	registerBuiltin("network_gateway", func(args ...object.Object) object.Object {
-		return newError("network_gateway not implemented yet")
+		if len(args) != 0 {
+			return newError("network_gateway takes no arguments")
+		}
+
+		gateway, err := getNetworkGateway()
+		if err != nil {
+			return newError("network_gateway failed: %s", err.Error())
+		}
+		return &object.String{Value: gateway}
 	})
 
-	// dns_server (ডিএনএস সার্ভার) - Get DNS server addresses
-	// Note: This is platform-specific and complex to implement
-	// Returning placeholder for now
+	// dns_server (ডিএনএস সার্ভার) - Get configured Linux DNS server addresses
 	registerBuiltin("dns_server", func(args ...object.Object) object.Object {
-		return newError("dns_server not implemented yet")
+		if len(args) != 0 {
+			return newError("dns_server takes no arguments")
+		}
+
+		servers, err := getDNSServers()
+		if err != nil {
+			return newError("dns_server failed: %s", err.Error())
+		}
+
+		elements := make([]object.Object, 0, len(servers))
+		for _, server := range servers {
+			elements = append(elements, &object.String{Value: server})
+		}
+		return &object.Array{Elements: elements}
 	})
 }

@@ -21,6 +21,7 @@ BanglaCode is designed for **students** who:
 - [Control Flow](#control-flow)
 - [Loops](#loops)
 - [Functions](#functions)
+- [Generators](#generators)
 - [Classes and OOP](#classes-and-oop)
 - [Modules (Import/Export)](#modules-importexport)
 - [Error Handling](#error-handling)
@@ -35,7 +36,7 @@ BanglaCode is designed for **students** who:
 ## Installation
 
 ### Prerequisites
-- Go 1.20 or higher
+- Go 1.25.6 or higher
 
 ### Building from Source
 
@@ -459,6 +460,24 @@ kaj factorial(n) {
 
 dekho("5! =", factorial(5));  // Output: 5! = 120
 ```
+
+## Generators
+
+Define a generator with `kaj*` and produce values with standalone `utpadan` statements:
+
+```banglacode
+kaj* count(max) {
+    ghuriye (dhoro i = 0; i < max; i = i + 1) {
+        utpadan i;
+    }
+}
+
+dhoro values = count(3);
+dekho(values.next());  // {"value": 0, "done": mittha}
+```
+
+`utpadan` may appear inside nested branches and loop bodies, but it must be a standalone
+statement. It is not supported inside another expression or in a loop header.
 
 ## Classes and OOP
 

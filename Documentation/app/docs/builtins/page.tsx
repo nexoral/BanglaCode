@@ -15,7 +15,8 @@ export default function Builtins() {
       <p className="lead text-xl text-muted-foreground mt-4">
         BanglaCode provides 135+ built-in functions for I/O, type conversion, string manipulation,
         array operations, math, file handling, HTTP, JSON, environment variables, networking (TCP/UDP/WebSocket),
-        database connectivity (PostgreSQL/MySQL/MongoDB/Redis), and complete OS-level system access.
+        database connectivity (PostgreSQL/MySQL/MongoDB/Redis), and system-level utilities. File and
+        process operations run with the interpreter's host permissions; BanglaCode does not sandbox scripts.
       </p>
 
       <h2>Input/Output</h2>
@@ -430,13 +431,13 @@ dekho(chabi(obj));  // ["naam", "boyosh"]`}
               <td><code>file_dekhun</code></td>
               <td><code>path, callback</code></td>
               <td><code>watcher</code></td>
-              <td>Watch file for changes (দেখুন = watch)</td>
+              <td>Poll for file modification changes (about once per second)</td>
             </tr>
             <tr>
               <td><code>file_dekhun_bondho</code></td>
               <td><code>watcher</code></td>
               <td><code>boolean</code></td>
-              <td>Stop watching file (বন্ধ = stop)</td>
+              <td>Request cancellation; the current callback finishes before the watcher exits (বন্ধ = stop)</td>
             </tr>
           </tbody>
         </table>
@@ -1212,6 +1213,18 @@ ghuriye (dhoro i = 0; i < dorghyo(files); i = i + 1) {
               <td><code>string</code></td>
               <td>Get MAC address for interface</td>
             </tr>
+            <tr>
+              <td><code>network_gateway</code></td>
+              <td>-</td>
+              <td><code>string</code></td>
+              <td>Get the default gateway on Linux; other platforms return an unsupported error</td>
+            </tr>
+            <tr>
+              <td><code>dns_server</code></td>
+              <td>-</td>
+              <td><code>array</code></td>
+              <td>Get configured DNS servers on Linux; other platforms return an unsupported error</td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -1371,7 +1384,8 @@ ghuriye (dhoro i = 0; i < dorghyo(files); i = i + 1) {
       <h2>Database Functions</h2>
 
       <p>
-        Production-grade database connectors for PostgreSQL, MySQL, MongoDB, and Redis with connection pooling and async support.
+        Database connectors for PostgreSQL, MySQL, MongoDB, and Redis with connection pooling and
+        async support. Validate them against your database service and workload before production use.
         See the <a href="/docs/database" className="text-primary hover:underline">Database Documentation</a> for detailed examples.
       </p>
 

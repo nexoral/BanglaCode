@@ -41,8 +41,7 @@ func init() {
 		if os.IsNotExist(err) {
 			return object.FALSE
 		}
-		// Other error (permission denied, etc.)
-		return object.FALSE
+		return newError("failed to check path: %s", err.Error())
 	})
 
 	// folder_banao (ফোল্ডার বানাও) - Create directory

@@ -212,6 +212,7 @@ func (p *Parser) parseFunctionLiteral() ast.Expression {
 
 	// Check if this is a generator function by scanning for yield
 	lit.IsGenerator = lit.IsGenerator || p.containsYield(lit.Body)
+	p.validateGeneratorYieldPlacements(lit.Body)
 
 	return lit
 }
@@ -267,7 +268,7 @@ func (p *Parser) parseYieldExpression() ast.Expression {
 	// yield can be used alone or with a value
 	if !p.peekTokenIs(lexer.SEMICOLON) && !p.peekTokenIs(lexer.RBRACE) {
 		p.nextToken()
-		exp.Expression = p.parseExpression(PREFIX)
+		exp.Expression = p.parseExpression(LOWEST)
 	}
 
 	return exp
@@ -463,6 +464,10 @@ func (p *Parser) statementContainsYield(stmt ast.Statement) bool {
 		if s.Value != nil {
 			return p.expressionContainsYield(s.Value)
 		}
+	case *ast.ArrayDestructuringDeclaration:
+		return p.expressionContainsYield(s.Source)
+	case *ast.ObjectDestructuringDeclaration:
+		return p.expressionContainsYield(s.Source)
 	case *ast.IfStatement:
 		if p.expressionContainsYield(s.Condition) {
 			return true
@@ -480,6 +485,18 @@ func (p *Parser) statementContainsYield(stmt ast.Statement) bool {
 		if p.containsYield(s.Body) {
 			return true
 		}
+	case *ast.DoWhileStatement:
+		if p.expressionContainsYield(s.Condition) || p.containsYield(s.Body) {
+			return true
+		}
+	case *ast.ForOfStatement:
+		if p.expressionContainsYield(s.Iterable) || p.containsYield(s.Body) {
+			return true
+		}
+	case *ast.ForInStatement:
+		if p.expressionContainsYield(s.Object) || p.containsYield(s.Body) {
+			return true
+		}
 	case *ast.ForStatement:
 		if s.Init != nil && p.statementContainsYield(s.Init) {
 			return true
@@ -493,6 +510,24 @@ func (p *Parser) statementContainsYield(stmt ast.Statement) bool {
 		if p.containsYield(s.Body) {
 			return true
 		}
+	case *ast.ThrowStatement:
+		return p.expressionContainsYield(s.Value)
+	case *ast.ExportStatement:
+		return p.statementContainsYield(s.Statement)
+	case *ast.TryCatchStatement:
+		return p.containsYield(s.TryBlock) ||
+			p.containsYield(s.CatchBlock) ||
+			p.containsYield(s.FinallyBlock)
+	case *ast.SwitchStatement:
+		if p.expressionContainsYield(s.Expr) {
+			return true
+		}
+		for _, clause := range s.Cases {
+			if p.expressionContainsYield(clause.Value) || p.containsYield(clause.Body) {
+				return true
+			}
+		}
+		return p.containsYield(s.Default)
 	}
 	return false
 }
@@ -519,6 +554,23 @@ func (p *Parser) expressionContainsYield(expr ast.Expression) bool {
 		return p.expressionContainsYield(e.Left) || p.expressionContainsYield(e.Right)
 	case *ast.UnaryExpression:
 		return p.expressionContainsYield(e.Right)
+	case *ast.AssignmentExpression:
+		return p.expressionContainsYield(e.Name) || p.expressionContainsYield(e.Value)
+	case *ast.MemberExpression:
+		return p.expressionContainsYield(e.Object) || p.expressionContainsYield(e.Property)
+	case *ast.NewExpression:
+		if p.expressionContainsYield(e.Class) {
+			return true
+		}
+		for _, arg := range e.Arguments {
+			if p.expressionContainsYield(arg) {
+				return true
+			}
+		}
+	case *ast.AwaitExpression:
+		return p.expressionContainsYield(e.Expression)
+	case *ast.SpreadElement:
+		return p.expressionContainsYield(e.Argument)
 	case *ast.ArrayLiteral:
 		for _, elem := range e.Elements {
 			if p.expressionContainsYield(elem) {
@@ -526,12 +578,71 @@ func (p *Parser) expressionContainsYield(expr ast.Expression) bool {
 			}
 		}
 	case *ast.MapLiteral:
-		for key, val := range e.Pairs {
-			if p.expressionContainsYield(key) || p.expressionContainsYield(val) {
+		for key, value := range e.Pairs {
+			if p.expressionContainsYield(key) || p.expressionContainsYield(value) {
 				return true
 			}
 		}
 	}
-
 	return false
+}
+
+func (p *Parser) validateGeneratorYieldPlacements(block *ast.BlockStatement) {
+	if block == nil {
+		return
+	}
+	for _, stmt := range block.Statements {
+		p.validateGeneratorYieldStatement(stmt)
+	}
+}
+
+func (p *Parser) validateGeneratorYieldStatement(stmt ast.Statement) {
+	switch s := stmt.(type) {
+	case *ast.ExpressionStatement:
+		if yield, ok := s.Expression.(*ast.YieldExpression); ok {
+			if p.expressionContainsYield(yield.Expression) {
+				p.addUnsupportedYieldError()
+			}
+			return
+		}
+		p.rejectYieldExpression(s.Expression)
+	case *ast.IfStatement:
+		p.rejectYieldExpression(s.Condition)
+		p.validateGeneratorYieldPlacements(s.Consequence)
+		p.validateGeneratorYieldPlacements(s.Alternative)
+	case *ast.WhileStatement:
+		p.rejectYieldExpression(s.Condition)
+		p.validateGeneratorYieldPlacements(s.Body)
+	case *ast.DoWhileStatement:
+		p.rejectYieldExpression(s.Condition)
+		p.validateGeneratorYieldPlacements(s.Body)
+	case *ast.ForStatement:
+		if p.statementContainsYield(s.Init) {
+			p.addUnsupportedYieldError()
+		}
+		p.rejectYieldExpression(s.Condition)
+		p.rejectYieldExpression(s.Update)
+		p.validateGeneratorYieldPlacements(s.Body)
+	case *ast.ForOfStatement:
+		p.rejectYieldExpression(s.Iterable)
+		p.validateGeneratorYieldPlacements(s.Body)
+	case *ast.ForInStatement:
+		p.rejectYieldExpression(s.Object)
+		p.validateGeneratorYieldPlacements(s.Body)
+	default:
+		if p.statementContainsYield(stmt) {
+			p.addUnsupportedYieldError()
+		}
+	}
+}
+
+func (p *Parser) rejectYieldExpression(expr ast.Expression) {
+	if p.expressionContainsYield(expr) {
+		p.addUnsupportedYieldError()
+	}
+}
+
+func (p *Parser) addUnsupportedYieldError() {
+	p.errors = append(p.errors,
+		"utpadan (yield) must be a standalone expression statement in a generator function")
 }

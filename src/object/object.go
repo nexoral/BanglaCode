@@ -664,12 +664,13 @@ func (m *ES6Map) Inspect() string {
 
 // Generator represents a generator object
 type Generator struct {
-	Function *Function    // The generator function
-	Env      *Environment // Execution environment
-	State    string       // "suspended", "executing", "completed"
-	Value    Object       // Last yielded/returned value
-	Index    int          // Current execution position (statement index)
-	Done     bool         // Whether generator is exhausted
+	Function       *Function    // The generator function
+	Env            *Environment // Execution environment
+	State          string       // "suspended", "executing", "completed"
+	Value          Object       // Last yielded/returned value
+	Index          int          // Current execution position (statement index)
+	Done           bool         // Whether generator is exhausted
+	ExecutionState interface{}  // Evaluator-owned resumable execution state
 }
 
 func (g *Generator) Type() ObjectType { return GENERATOR_OBJ }
